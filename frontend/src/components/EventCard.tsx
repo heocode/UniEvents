@@ -4,6 +4,7 @@ import {
     Image,
     Pressable,
     StyleSheet,
+    ActivityIndicator,
     type ImageSourcePropType,
 } from "react-native";
 
@@ -20,6 +21,7 @@ interface EventCardProps {
     onJoin?: (event: Event) => void;
     onLeave?: (event: Event) => void;
     onManage?: (event: Event) => void;
+    loading?: boolean;
 }
 
 const statusConfig = {
@@ -59,7 +61,7 @@ const statusConfig = {
 
 export default function EventCard({
     event,
-    icon,
+    loading = false,
     onJoin,
     onLeave,
     onManage,
@@ -217,7 +219,7 @@ export default function EventCard({
                 </View>
 
                 <Pressable
-                    disabled={!action.onPress}
+                    disabled={loading || !action.onPress}
                     onPress={() => action.onPress?.(event)}
                     style={({ pressed }) => [
                         styles.button,
@@ -227,7 +229,11 @@ export default function EventCard({
                         },
                     ]}
                 >
-                    <Text style={styles.buttonText}>{action.label}</Text>
+                    {loading ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                        <Text style={styles.buttonText}>{action.label}</Text>
+                    )}
                 </Pressable>
             </View>
         </View>

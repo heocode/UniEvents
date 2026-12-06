@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 
 import {
     View,
@@ -6,16 +6,17 @@ import {
     FlatList,
     ActivityIndicator,
     StyleSheet,
+    Alert,
 } from "react-native";
 
-import { getFeed } from "../api/events.api";
+import { getFeed, joinEvent, leaveEvent } from "../api/events.api";
 
 import type { Event } from "../types";
 
 import { colors } from "../theme/colors";
 
-import EventPost from "../components/EventPost";
 import Header from "../components/Header";
+import EventPost from "../components/EventPost";
 
 interface HomeScreenProps {
     userId: number;
@@ -25,6 +26,10 @@ export default function HomeScreen({ userId }: HomeScreenProps) {
     const [events, setEvents] = useState<Event[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+
+    const [pendingEventId, setPendingEventId] = useState<number | null>(null);
+
+    const requestInProgress = useRef(false);
 
     useEffect(() => {
         loadFeed();
@@ -36,9 +41,6 @@ export default function HomeScreen({ userId }: HomeScreenProps) {
 
         try {
             const result = await getFeed(userId);
-
-            console.log("Events received:", result.length);
-
             setEvents(result);
         } catch (error) {
             setError(
@@ -49,6 +51,51 @@ export default function HomeScreen({ userId }: HomeScreenProps) {
         } finally {
             setLoading(false);
         }
+    }
+
+    async function handleParticipation(event: Event, action: "join" | "leave") {
+        if (requestInProgress.current) return;
+
+        requestInProgress.current = true;
+        setPendingEventId(event.EVENTID);
+
+        let participationChanged = false;
+
+        try {
+            if (action === "join") {
+                await joinEvent(event.EVENTID, userId);
+            } else {
+                await leaveEvent(event.EVENTID, userId);
+            }
+
+            participationChanged = true;
+
+            const updatedEvents = await getFeed(userId);
+
+            setEvents(updatedEvents);
+        } catch (error) {
+            Alert.alert(
+                participationChanged
+                    ? "Unable to refresh feed"
+                    : "Something went wrong",
+                participationChanged
+                    ? "Your registration was updated. Please refresh the feed."
+                    : error instanceof Error
+                      ? error.message
+                      : "Unable to update participation",
+            );
+        } finally {
+            requestInProgress.current = false;
+            setPendingEventId(null);
+        }
+    }
+
+    async function handleJoin(event: Event) {
+        await handleParticipation(event, "join");
+    }
+
+    async function handleLeave(event: Event) {
+        await handleParticipation(event, "leave");
     }
 
     if (loading) {
@@ -81,6 +128,7 @@ export default function HomeScreen({ userId }: HomeScreenProps) {
             <FlatList
                 style={styles.feed}
                 data={events}
+                extraData={pendingEventId}
                 keyExtractor={(event) => String(event.EVENTID)}
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.feedContent}
@@ -90,12 +138,9 @@ export default function HomeScreen({ userId }: HomeScreenProps) {
                 renderItem={({ item }) => (
                     <EventPost
                         event={item}
-                        onJoin={(event) => {
-                            console.log("Join:", event.EVENTID);
-                        }}
-                        onLeave={(event) => {
-                            console.log("Leave:", event.EVENTID);
-                        }}
+                        loading={pendingEventId === item.EVENTID}
+                        onJoin={handleJoin}
+                        onLeave={handleLeave}
                         onManage={(event) => {
                             console.log("Manage:", event.EVENTID);
                         }}
@@ -110,9 +155,18 @@ export default function HomeScreen({ userId }: HomeScreenProps) {
 }
 
 const styles = StyleSheet.create({
+    container: {
+        flex: 1,
+        backgroundColor: colors.background,
+    },
+
     feed: {
         flex: 1,
         backgroundColor: colors.background,
+    },
+
+    feedContent: {
+        paddingBottom: 120,
     },
 
     center: {
@@ -125,12 +179,5 @@ const styles = StyleSheet.create({
         textAlign: "center",
         color: colors.textSecondary,
         marginTop: 30,
-    },
-    container: {
-        flex: 1,
-        backgroundColor: colors.background,
-    },
-    feedContent: {
-        paddingBottom: 120,
     },
 });

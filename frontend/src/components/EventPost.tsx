@@ -13,6 +13,7 @@ import EventCard from "./EventCard";
 
 interface EventPostProps {
     event: Event;
+    loading?: boolean;
 
     onJoin?: (event: Event) => void;
     onLeave?: (event: Event) => void;
