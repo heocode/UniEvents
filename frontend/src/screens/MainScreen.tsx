@@ -22,11 +22,12 @@ export default function MainScreen({ user, onLogout }: MainScreenProps) {
     const [activeTab, setActiveTab] = useState<Tab>("home");
 
     const [createEventVisible, setCreateEventVisible] = useState(false);
+    const [feedVersion, setFeedVersion] = useState(0);
 
     return (
         <View style={styles.container}>
             {activeTab === "home" ? (
-                <HomeScreen userId={user.USERID} />
+                <HomeScreen userId={user.USERID} refreshKey={feedVersion} />
             ) : (
                 <ProfileScreen user={user} onLogout={onLogout} />
             )}
@@ -47,8 +48,13 @@ export default function MainScreen({ user, onLogout }: MainScreenProps) {
             </View>
 
             <CreateEventSheet
+                userId={user.USERID}
                 visible={createEventVisible}
                 onClose={() => setCreateEventVisible(false)}
+                onCreated={() => {
+                    setCreateEventVisible(false);
+                    setFeedVersion((version) => version + 1);
+                }}
             />
         </View>
     );

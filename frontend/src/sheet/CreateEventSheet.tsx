@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import {
     View,
@@ -9,6 +9,7 @@ import {
     StyleSheet,
     useWindowDimensions,
     Keyboard,
+    ActivityIndicator,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -25,18 +26,23 @@ import { colors } from "../theme/colors";
 
 import CategoryPicker from "../components/CategoryPicker";
 import EventDatePicker from "../components/EventDatePicker";
+import { createEvent } from "../api/events.api";
 import { DEFAULT_EVENT_DURATION_MS, getEventDateError } from "../utils/eventDates";
 
 import type { EventCategory } from "../types";
 
 interface CreateEventSheetProps {
+    userId: number;
     visible: boolean;
     onClose: () => void;
+    onCreated: () => void;
 }
 
 export default function CreateEventSheet({
+    userId,
     visible,
     onClose,
+    onCreated,
 }: CreateEventSheetProps) {
     const { height } = useWindowDimensions();
 
@@ -55,12 +61,16 @@ export default function CreateEventSheet({
     >("form");
     const [submitDateError, setSubmitDateError] = useState<string | null>(null);
     const [pickerInitialDate, setPickerInitialDate] = useState(() => new Date());
+    const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState("");
+    const requestInProgress = useRef(false);
 
     const capacityValid =
         maxCapacity.trim() === "" ||
         (/^\d+$/.test(maxCapacity) &&
             Number.isSafeInteger(Number(maxCapacity)) &&
-            Number(maxCapacity) > 0);
+            Number(maxCapacity) > 0 &&
+            Number(maxCapacity) <= 99999);
 
     const dateError = getEventDateError(startDate, endDate) ?? submitDateError;
 
@@ -81,31 +91,52 @@ export default function CreateEventSheet({
         setEndDate(null);
         setContent("form");
         setSubmitDateError(null);
+        setSubmitError("");
     }
 
     function handleClose() {
+        if (requestInProgress.current) return;
         Keyboard.dismiss();
         resetForm();
         onClose();
     }
 
-    function handleSubmit() {
+    async function handleSubmit() {
+        if (requestInProgress.current) return;
         const currentDateError = getEventDateError(startDate, endDate);
         setSubmitDateError(currentDateError);
         if (currentDateError) return;
-        if (!isValid) return;
+        if (!isValid || categoryId === null) return;
 
         Keyboard.dismiss();
 
-        console.log({
-            title: title.trim(),
-            categoryId,
-            description: description.trim() || null,
-            maxCapacity: maxCapacity ? Number(maxCapacity) : null,
-            address: address.trim() || null,
-            startDate: startDate?.toISOString() ?? null,
-            endDate: endDate?.toISOString() ?? null,
-        });
+        requestInProgress.current = true;
+        setSubmitting(true);
+        setSubmitError("");
+
+        try {
+            await createEvent({
+                userId,
+                title: title.trim(),
+                categoryId,
+                description: description.trim() || null,
+                maxCapacity: maxCapacity.trim() ? Number(maxCapacity) : null,
+                address: address.trim() || null,
+                startDate: startDate?.toISOString() ?? null,
+                endDate: endDate?.toISOString() ?? null,
+            });
+        } catch (error) {
+            setSubmitError(
+                error instanceof Error ? error.message : "Unable to create event",
+            );
+            return;
+        } finally {
+            requestInProgress.current = false;
+            setSubmitting(false);
+        }
+
+        resetForm();
+        onCreated();
     }
 
     function formatDate(date: Date): string {
@@ -195,7 +226,8 @@ export default function CreateEventSheet({
 
                             <View style={styles.header}>
                                 <Pressable
-                                    style={styles.closeButton}
+                                    disabled={submitting}
+                                    style={[styles.closeButton, submitting && styles.disabledButton]}
                                     onPress={handleClose}
                                     accessibilityLabel="Close"
                                 >
@@ -207,21 +239,37 @@ export default function CreateEventSheet({
                                 </View>
 
                                 <Pressable
-                                    disabled={!isValid}
+                                    disabled={!isValid || submitting}
                                     onPress={handleSubmit}
                                     accessibilityLabel="Create event"
+                                    accessibilityRole="button"
+                                    accessibilityState={{ disabled: !isValid || submitting, busy: submitting }}
                                     style={[
                                         styles.saveButton,
-                                        !isValid && styles.disabledButton,
+                                        (!isValid || submitting) && styles.disabledButton,
                                     ]}
                                 >
-                                    <CheckIcon width={24} height={24} />
+                                    {submitting ? (
+                                        <ActivityIndicator color={colors.white} />
+                                    ) : (
+                                        <CheckIcon width={24} height={24} />
+                                    )}
                                 </Pressable>
                             </View>
+
+                            {!!submitError && (
+                                <Text
+                                    style={[styles.errorText, styles.submitError]}
+                                    accessibilityRole="alert"
+                                >
+                                    {submitError}
+                                </Text>
+                            )}
 
                             {/* Form */}
 
                             <KeyboardAwareScrollView
+                                pointerEvents={submitting ? "none" : "auto"}
                                 style={styles.form}
                                 contentContainerStyle={styles.formContent}
                                 showsVerticalScrollIndicator={false}
@@ -239,6 +287,8 @@ export default function CreateEventSheet({
                                         placeholder="Event title"
                                         placeholderTextColor="#929292"
                                         value={title}
+                                        editable={!submitting}
+                                        maxLength={150}
                                         onChangeText={setTitle}
                                     />
 
@@ -293,6 +343,8 @@ export default function CreateEventSheet({
                                             placeholder="Tell us about your event"
                                             placeholderTextColor="#929292"
                                             value={description}
+                                            editable={!submitting}
+                                            maxLength={1000}
                                             onChangeText={setDescription}
                                             multiline
                                             scrollEnabled={false}
@@ -314,12 +366,13 @@ export default function CreateEventSheet({
                                             placeholderTextColor="#929292"
                                             keyboardType="number-pad"
                                             value={maxCapacity}
+                                            editable={!submitting}
                                             onChangeText={setMaxCapacity}
                                         />
 
                                         {!capacityValid && (
                                             <Text style={styles.errorText}>
-                                                Enter a positive whole number.
+                                                Enter a whole number from 1 to 99,999.
                                             </Text>
                                         )}
                                     </View>
@@ -338,6 +391,8 @@ export default function CreateEventSheet({
                                             placeholder="Where is it happening?"
                                             placeholderTextColor="#929292"
                                             value={address}
+                                            editable={!submitting}
+                                            maxLength={255}
                                             onChangeText={setAddress}
                                         />
                                     </View>
@@ -565,5 +620,9 @@ const styles = StyleSheet.create({
     errorText: {
         fontSize: 12,
         color: "#E04429",
+    },
+    submitError: {
+        marginHorizontal: 10,
+        marginBottom: 12,
     },
 });

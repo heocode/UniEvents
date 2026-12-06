@@ -2,6 +2,24 @@ import { request } from "./client";
 
 import type { Event, EventCategory } from "../types";
 
+export interface CreateEventInput {
+    userId: number;
+    title: string;
+    categoryId: number;
+    description: string | null;
+    address: string | null;
+    maxCapacity: number | null;
+    startDate: string | null;
+    endDate: string | null;
+}
+
+export function createEvent(input: CreateEventInput): Promise<{ eventId: number }> {
+    return request<{ eventId: number }>("/events", {
+        method: "POST",
+        body: JSON.stringify(input),
+    });
+}
+
 export function getFeed(userId: number): Promise<Event[]> {
     return request<Event[]>(`/events?userId=${userId}`);
 }

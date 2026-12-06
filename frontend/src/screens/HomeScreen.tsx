@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 
 import {
     View,
@@ -7,6 +7,7 @@ import {
     ActivityIndicator,
     StyleSheet,
     Alert,
+    Pressable,
 } from "react-native";
 
 import { getFeed, joinEvent, leaveEvent } from "../api/events.api";
@@ -20,9 +21,10 @@ import EventPost from "../components/EventPost";
 
 interface HomeScreenProps {
     userId: number;
+    refreshKey?: number;
 }
 
-export default function HomeScreen({ userId }: HomeScreenProps) {
+export default function HomeScreen({ userId, refreshKey = 0 }: HomeScreenProps) {
     const [events, setEvents] = useState<Event[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -31,27 +33,25 @@ export default function HomeScreen({ userId }: HomeScreenProps) {
 
     const requestInProgress = useRef(false);
 
-    useEffect(() => {
-        loadFeed();
+    const loadFeed = useCallback(() => {
+        return getFeed(userId)
+            .then((result) => {
+                setEvents(result);
+                setError("");
+            })
+            .catch((error: unknown) => {
+                setError(
+                    error instanceof Error
+                        ? error.message
+                        : "Unable to load events",
+                );
+            })
+            .finally(() => setLoading(false));
     }, [userId]);
 
-    async function loadFeed() {
-        setLoading(true);
-        setError("");
-
-        try {
-            const result = await getFeed(userId);
-            setEvents(result);
-        } catch (error) {
-            setError(
-                error instanceof Error
-                    ? error.message
-                    : "Unable to load events",
-            );
-        } finally {
-            setLoading(false);
-        }
-    }
+    useEffect(() => {
+        loadFeed();
+    }, [loadFeed, refreshKey]);
 
     async function handleParticipation(event: Event, action: "join" | "leave") {
         if (requestInProgress.current) return;
@@ -110,6 +110,16 @@ export default function HomeScreen({ userId }: HomeScreenProps) {
         return (
             <View style={styles.center}>
                 <Text>{error}</Text>
+                <Pressable
+                    onPress={() => {
+                        setLoading(true);
+                        setError("");
+                        loadFeed();
+                    }}
+                    accessibilityRole="button"
+                >
+                    <Text style={styles.retry}>Try again</Text>
+                </Pressable>
             </View>
         );
     }
@@ -179,5 +189,11 @@ const styles = StyleSheet.create({
         textAlign: "center",
         color: colors.textSecondary,
         marginTop: 30,
+    },
+    retry: {
+        color: colors.primary,
+        fontSize: 16,
+        fontWeight: "600",
+        padding: 12,
     },
 });
