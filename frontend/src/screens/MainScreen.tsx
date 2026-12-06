@@ -7,6 +7,7 @@ import ProfileScreen from "./ProfileScreen";
 import BottomTabBar, { type Tab } from "../components/BottomTabBar";
 import CreateEventSheet from "../sheet/CreateEventSheet";
 import ManageEventSheet from "../sheet/ManageEventSheet";
+import UserProfileModal from "../components/UserProfileModal";
 
 import FloatingActionButton from "../components/FloatingActionButton";
 
@@ -25,6 +26,8 @@ export default function MainScreen({ user, onLogout }: MainScreenProps) {
     const [createEventVisible, setCreateEventVisible] = useState(false);
     const [feedVersion, setFeedVersion] = useState(0);
     const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
+    const [selectedProfileId, setSelectedProfileId] = useState<number | null>(null);
+    const [profileVersion, setProfileVersion] = useState(0);
 
     return (
         <View style={styles.container}>
@@ -33,9 +36,19 @@ export default function MainScreen({ user, onLogout }: MainScreenProps) {
                     userId={user.USERID}
                     refreshKey={feedVersion}
                     onOpenEvent={(event) => setSelectedEventId(event.EVENTID)}
+                    onOpenProfile={(userId) => {
+                        if (userId === user.USERID) setActiveTab("profile");
+                        else setSelectedProfileId(userId);
+                    }}
                 />
             ) : (
-                <ProfileScreen user={user} onLogout={onLogout} />
+                <ProfileScreen
+                    user={user}
+                    refreshKey={profileVersion}
+                    onLogout={onLogout}
+                    onOpenEvent={(event) => setSelectedEventId(event.EVENTID)}
+                    onChanged={() => setFeedVersion((version) => version + 1)}
+                />
             )}
 
             {activeTab === "home" && (
@@ -68,7 +81,22 @@ export default function MainScreen({ user, onLogout }: MainScreenProps) {
                     eventId={selectedEventId}
                     userId={user.USERID}
                     onClose={() => setSelectedEventId(null)}
-                    onChanged={() => setFeedVersion((version) => version + 1)}
+                    onChanged={() => {
+                        setFeedVersion((version) => version + 1);
+                        setProfileVersion((version) => version + 1);
+                    }}
+                />
+            )}
+            {selectedProfileId !== null && (
+                <UserProfileModal
+                    key={selectedProfileId}
+                    user={user}
+                    profileUserId={selectedProfileId}
+                    onClose={() => setSelectedProfileId(null)}
+                    onChanged={() => {
+                        setFeedVersion((version) => version + 1);
+                        setProfileVersion((version) => version + 1);
+                    }}
                 />
             )}
         </View>

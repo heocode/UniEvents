@@ -20,6 +20,7 @@ interface EventPostProps {
     onManage?: (event: Event) => void;
     onOpen?: (event: Event) => void;
     onMore?: (event: Event) => void;
+    onOpenProfile?: (userId: number) => void;
 }
 
 export default function EventPost({
@@ -30,6 +31,7 @@ export default function EventPost({
     onManage,
     onOpen,
     onMore,
+    onOpenProfile,
 }: EventPostProps) {
     const organizerName = [event.ORGANIZERFIRSTNAME, event.ORGANIZERLASTNAME]
         .filter(Boolean)
@@ -37,15 +39,17 @@ export default function EventPost({
 
     return (
         <View style={styles.post}>
-            <View style={styles.avatar}>
+            <Pressable style={styles.avatar} onPress={() => onOpenProfile?.(event.CREATEDBY)} accessibilityRole="button" accessibilityLabel={`View ${organizerName}'s profile`}>
                 <StudentIcon width={64} height={64} />
-            </View>
+            </Pressable>
 
             <View style={styles.content}>
                 <View style={styles.header}>
-                    <Text style={styles.organizerName} numberOfLines={1}>
-                        {organizerName}
-                    </Text>
+                    <Pressable style={styles.organizer} onPress={() => onOpenProfile?.(event.CREATEDBY)} accessibilityRole="button" accessibilityLabel={`View ${organizerName}'s profile`}>
+                        <Text style={styles.organizerName} numberOfLines={1}>
+                            {organizerName}
+                        </Text>
+                    </Pressable>
 
                     <Text style={styles.timestamp}>
                         {formatRelativeTime(event.CREATEDAT)}
@@ -116,11 +120,11 @@ const styles = StyleSheet.create({
     },
 
     organizerName: {
-        flex: 1,
         fontSize: 16,
         fontWeight: "600",
         color: colors.text,
     },
+    organizer: { flex: 1 },
 
     timestamp: {
         fontSize: 11,

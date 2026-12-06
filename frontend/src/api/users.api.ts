@@ -1,5 +1,5 @@
 import { request } from "./client";
-import type { User } from "../types";
+import type { User, UserProfile } from "../types";
 
 export function login(fullname: string, email: string, studentId: string) {
     return request<User>("/users/login", {
@@ -13,5 +13,5 @@ export function login(fullname: string, email: string, studentId: string) {
 }
 
 export function getUser(userId: number) {
-    return request<User>(`/users/${userId}`);
+    return request<UserProfile>(`/users/${userId}`);
 }

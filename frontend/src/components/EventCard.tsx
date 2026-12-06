@@ -22,6 +22,7 @@ interface EventCardProps {
     onManage?: (event: Event) => void;
     onOpen?: (event: Event) => void;
     loading?: boolean;
+    variant?: "feed" | "profile";
 }
 
 const statusConfig = {
@@ -66,7 +67,9 @@ export default function EventCard({
     onLeave,
     onManage,
     onOpen,
+    variant = "feed",
 }: EventCardProps) {
+    const profileCard = variant === "profile";
     const config = statusConfig[event.EVENTSTATUS];
 
     const isCompleted = event.EVENTSTATUS === "COMPLETED";
@@ -136,7 +139,7 @@ export default function EventCard({
 
     return (
         <Pressable
-            style={[styles.card, { backgroundColor: config.background }]}
+            style={[styles.card, profileCard && styles.profileCard, { backgroundColor: config.background }]}
             onPress={() => onOpen?.(event)}
             accessibilityRole="button"
             accessibilityLabel={`View details for ${event.TITLE}`}
@@ -144,13 +147,13 @@ export default function EventCard({
             {/* Card header */}
 
             <View style={styles.header}>
-                <View style={styles.iconContainer}>
-                    <EventIcon width={56} height={56} />
+                <View style={[styles.iconContainer, profileCard && styles.profileIcon]}>
+                    <EventIcon width={profileCard ? 72 : 56} height={profileCard ? 72 : 56} />
                 </View>
 
                 <View style={styles.heading}>
                     <View style={styles.titleRow}>
-                        <Text style={styles.title}>{event.TITLE}</Text>
+                        <Text style={[styles.title, profileCard && styles.profileTitle]} numberOfLines={profileCard ? 2 : undefined}>{event.TITLE}</Text>
 
                         <Text
                             style={[
@@ -162,7 +165,7 @@ export default function EventCard({
                         </Text>
                     </View>
 
-                    <Text style={styles.category}>{event.CATEGORYNAME}</Text>
+                    <Text style={[styles.category, profileCard && styles.profileCategory]}>{event.CATEGORYNAME}</Text>
                 </View>
             </View>
 
@@ -180,6 +183,7 @@ export default function EventCard({
                         <Text
                             style={[
                                 styles.detailText,
+                                profileCard && styles.profileDetail,
                                 { color: config.foreground },
                             ]}
                         >
@@ -198,6 +202,7 @@ export default function EventCard({
                             <Text
                                 style={[
                                     styles.detailText,
+                                    profileCard && styles.profileDetail,
                                     { color: config.foreground },
                                 ]}
                             >
@@ -216,6 +221,7 @@ export default function EventCard({
                         <Text
                             style={[
                                 styles.detailText,
+                                profileCard && styles.profileDetail,
                                 { color: config.foreground },
                             ]}
                         >
@@ -250,6 +256,11 @@ export default function EventCard({
 }
 
 const styles = StyleSheet.create({
+    profileCard: { padding: 12, borderRadius: 20 },
+    profileIcon: { width: 64, height: 64, borderRadius: 32 },
+    profileTitle: { fontSize: 19 },
+    profileCategory: { fontSize: 14 },
+    profileDetail: { fontSize: 13 },
     card: {
         borderRadius: 18,
         padding: 8,

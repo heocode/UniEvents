@@ -64,6 +64,31 @@ export function getFeed(userId: number): Promise<Event[]> {
     return request<Event[]>(`/events?userId=${userId}`);
 }
 
+export type ProfileEventTab = "created" | "joined" | "archived";
+export type ProfileEventGroups = Record<ProfileEventTab, Event[]>;
+
+export async function getProfileEvents(profileUserId: number, viewerId: number): Promise<ProfileEventGroups> {
+    const ownProfile = profileUserId === viewerId;
+    const [created, joined, archived, viewerFeed] = await Promise.all([
+        request<Event[]>(`/events/created?userId=${profileUserId}`),
+        request<Event[]>(`/events/joined?userId=${profileUserId}`),
+        ownProfile ? request<Event[]>(`/events/archived?userId=${profileUserId}`) : Promise.resolve([]),
+        ownProfile ? Promise.resolve(null) : getFeed(viewerId),
+    ]);
+
+    // Profile lists describe the profile owner's registration. Card actions must
+    // use Oracle's status for the viewer, supplied by the viewer's feed.
+    const viewerEvents = viewerFeed && new Map(viewerFeed.map((event) => [event.EVENTID, event]));
+    const forViewer = (events: Event[]) => viewerEvents
+        ? events.flatMap((event) => {
+            const current = viewerEvents.get(event.EVENTID);
+            return current ? [current] : [];
+        })
+        : events;
+
+    return { created: forViewer(created), joined: forViewer(joined), archived };
+}
+
 export function joinEvent(eventId: number, userId: number) {
     return request<unknown>(`/events/${eventId}/join`, {
         method: "POST",

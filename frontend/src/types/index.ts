@@ -6,6 +6,18 @@ export interface User {
     STUDENTID: string;
 }
 
+export interface UserProfile extends User {
+    BIO: string | null;
+    GENDER: string | null;
+    DATEOFBIRTH: string | null;
+    UNIVERSITYID: number;
+    UNIVERSITYNAME: string;
+    THOUGHT: string | null;
+    MAJOR: string | null;
+    SEMESTER: number | null;
+    CREATEDAT: string;
+}
+
 export type EventStatus = "UPCOMING" | "ONGOING" | "COMPLETED";
 
 export type UserEventStatus =

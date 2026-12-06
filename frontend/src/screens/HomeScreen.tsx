@@ -23,9 +23,10 @@ interface HomeScreenProps {
     userId: number;
     refreshKey?: number;
     onOpenEvent: (event: Event) => void;
+    onOpenProfile: (userId: number) => void;
 }
 
-export default function HomeScreen({ userId, refreshKey = 0, onOpenEvent }: HomeScreenProps) {
+export default function HomeScreen({ userId, refreshKey = 0, onOpenEvent, onOpenProfile }: HomeScreenProps) {
     const [events, setEvents] = useState<Event[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -154,6 +155,7 @@ export default function HomeScreen({ userId, refreshKey = 0, onOpenEvent }: Home
                         onLeave={handleLeave}
                         onManage={onOpenEvent}
                         onOpen={onOpenEvent}
+                        onOpenProfile={onOpenProfile}
                         onMore={(event) => {
                             console.log("More:", event.EVENTID);
                         }}
