@@ -14,7 +14,7 @@ import type { Event } from "../types";
 
 import { colors } from "../theme/colors";
 
-import EventCard from "../components/EventCard";
+import EventPost from "../components/EventPost";
 
 interface HomeScreenProps {
     userId: number;
@@ -68,12 +68,15 @@ export default function HomeScreen({ userId }: HomeScreenProps) {
 
     return (
         <FlatList
+            style={styles.feed}
             data={events}
             keyExtractor={(event) => String(event.EVENTID)}
-            contentContainerStyle={styles.list}
-            ListEmptyComponent={<Text>No events found</Text>}
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+                <Text style={styles.empty}>No events found</Text>
+            }
             renderItem={({ item }) => (
-                <EventCard
+                <EventPost
                     event={item}
                     onJoin={(event) => {
                         console.log("Join:", event.EVENTID);
@@ -84,6 +87,9 @@ export default function HomeScreen({ userId }: HomeScreenProps) {
                     onManage={(event) => {
                         console.log("Manage:", event.EVENTID);
                     }}
+                    onMore={(event) => {
+                        console.log("More:", event.EVENTID);
+                    }}
                 />
             )}
         />
@@ -91,14 +97,20 @@ export default function HomeScreen({ userId }: HomeScreenProps) {
 }
 
 const styles = StyleSheet.create({
+    feed: {
+        flex: 1,
+        backgroundColor: colors.background,
+    },
+
     center: {
         flex: 1,
         justifyContent: "center",
         alignItems: "center",
     },
 
-    list: {
-        padding: 16,
-        gap: 12,
+    empty: {
+        textAlign: "center",
+        color: colors.textSecondary,
+        marginTop: 30,
     },
 });
