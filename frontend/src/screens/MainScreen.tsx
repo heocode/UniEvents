@@ -5,6 +5,7 @@ import HomeScreen from "./HomeScreen";
 import ProfileScreen from "./ProfileScreen";
 
 import BottomTabBar, { type Tab } from "../components/BottomTabBar";
+import CreateEventSheet from "../sheet/CreateEventSheet";
 
 import FloatingActionButton from "../components/FloatingActionButton";
 
@@ -20,6 +21,8 @@ interface MainScreenProps {
 export default function MainScreen({ user, onLogout }: MainScreenProps) {
     const [activeTab, setActiveTab] = useState<Tab>("home");
 
+    const [createEventVisible, setCreateEventVisible] = useState(false);
+
     return (
         <View style={styles.container}>
             {activeTab === "home" ? (
@@ -31,9 +34,7 @@ export default function MainScreen({ user, onLogout }: MainScreenProps) {
             {activeTab === "home" && (
                 <View style={styles.createButton}>
                     <FloatingActionButton
-                        onPress={() => {
-                            console.log("Create event");
-                        }}
+                        onPress={() => setCreateEventVisible(true)}
                     />
                 </View>
             )}
@@ -44,6 +45,11 @@ export default function MainScreen({ user, onLogout }: MainScreenProps) {
                     onTabChange={setActiveTab}
                 />
             </View>
+
+            <CreateEventSheet
+                visible={createEventVisible}
+                onClose={() => setCreateEventVisible(false)}
+            />
         </View>
     );
 }

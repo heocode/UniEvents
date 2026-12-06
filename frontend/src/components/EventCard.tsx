@@ -139,7 +139,7 @@ export default function EventCard({
 
             <View style={styles.header}>
                 <View style={styles.iconContainer}>
-                    <EventIcon width={48} height={48} />
+                    <EventIcon width={56} height={56} />
                 </View>
 
                 <View style={styles.heading}>
