@@ -12,7 +12,9 @@ export type UserEventStatus =
     | "ORGANIZER"
     | "NOT_REGISTERED"
     | "JOINED"
-    | "ATTENDED";
+    | "ATTENDED"
+    | "MISSED"
+    | "CANCELLED";
 
 export interface Event {
     EVENTID: number;

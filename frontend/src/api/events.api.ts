@@ -48,6 +48,18 @@ export function getEventParticipants(eventId: number): Promise<EventParticipant[
     return request<EventParticipant[]>(`/events/${eventId}/participants`);
 }
 
+export function setParticipantAttendance(
+    eventId: number,
+    userId: number,
+    participantId: number,
+    attended: boolean,
+) {
+    return request<{ message: string }>(`/events/${eventId}/${attended ? "check-in" : "undo-check-in"}`, {
+        method: "POST",
+        body: JSON.stringify({ userId, participantId }),
+    });
+}
+
 export function getFeed(userId: number): Promise<Event[]> {
     return request<Event[]>(`/events?userId=${userId}`);
 }

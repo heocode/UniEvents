@@ -7,15 +7,16 @@ interface EventSheetContainerProps {
     visible: boolean;
     onBack: () => void;
     children: ReactNode;
+    edgeToEdge?: boolean;
 }
 
-export default function EventSheetContainer({ visible, onBack, children }: EventSheetContainerProps) {
+export default function EventSheetContainer({ visible, onBack, children, edgeToEdge = false }: EventSheetContainerProps) {
     const { height } = useWindowDimensions();
     return (
         <Modal visible={visible} transparent animationType="slide" onRequestClose={onBack} statusBarTranslucent>
             <View style={styles.overlay}>
                 <Pressable style={StyleSheet.absoluteFill} onPress={onBack} />
-                <SafeAreaView edges={["bottom"]} style={[styles.sheet, { height: height * 0.85 }]}>
+                <SafeAreaView edges={["bottom"]} style={[styles.sheet, edgeToEdge && styles.edgeToEdge, { height: height * 0.85 }]}>
                     {children}
                 </SafeAreaView>
             </View>
@@ -32,4 +33,5 @@ const styles = StyleSheet.create({
         paddingHorizontal: 16,
         paddingTop: 14,
     },
+    edgeToEdge: { paddingHorizontal: 0 },
 });

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import CloseIcon from "../../assets/icons/close.svg";
 import BackIcon from "../../assets/icons/back.svg";
 import EventIcon from "../../assets/icons/event.svg";
+import EditIcon from "../../assets/icons/edit.svg";
 import EventForm, { type EventFormHandle } from "../components/EventForm";
 import EventParticipants from "../components/EventParticipants";
 import EventSheetContainer from "./EventSheetContainer";
@@ -30,6 +31,7 @@ export default function ManageEventSheet({ eventId, userId, onClose, onChanged }
     const [error, setError] = useState("");
     const [view, setView] = useState<"details" | "edit" | "participants">("details");
     const [busy, setBusy] = useState(false);
+    const [participantQuery, setParticipantQuery] = useState("");
     const requestInProgress = useRef(false);
     const formRef = useRef<EventFormHandle>(null);
 
@@ -45,12 +47,18 @@ export default function ManageEventSheet({ eventId, userId, onClose, onChanged }
 
     const isOrganizer = event?.USERSTATUS === "ORGANIZER";
     const canEdit = isOrganizer && event?.EVENTSTATUS !== "COMPLETED";
-    const hasRegistration = event?.USERSTATUS === "ORGANIZER" || event?.USERSTATUS === "JOINED" || event?.USERSTATUS === "ATTENDED";
+    const hasRegistration = event?.USERSTATUS === "ORGANIZER" || event?.USERSTATUS === "JOINED" || event?.USERSTATUS === "ATTENDED" || event?.USERSTATUS === "MISSED";
 
     function handleBack() {
         if (requestInProgress.current) return;
         if (view === "edit") formRef.current?.back();
-        else if (view === "participants") setView("details");
+        else if (view === "participants") {
+            Keyboard.dismiss();
+            setParticipantQuery("");
+            setView("details");
+            setLoading(true);
+            loadDetails();
+        }
         else onClose();
     }
 
@@ -109,7 +117,7 @@ export default function ManageEventSheet({ eventId, userId, onClose, onChanged }
     ] : [];
 
     return (
-        <EventSheetContainer visible onBack={handleBack}>
+        <EventSheetContainer visible onBack={handleBack} edgeToEdge={view === "participants"}>
             {view === "edit" && event ? (
                 <EventForm
                     ref={formRef}
@@ -125,23 +133,60 @@ export default function ManageEventSheet({ eventId, userId, onClose, onChanged }
                 />
             ) : (
                 <View style={styles.container}>
-                    <View style={styles.header}>
+                    <View style={[styles.header, view === "participants" && styles.participantsHeader]}>
                         <Pressable style={styles.iconButton} disabled={busy} onPress={handleBack} accessibilityRole="button" accessibilityLabel={view === "participants" ? "Back" : "Close"}>
                             {view === "participants" ? <BackIcon width={24} height={24} /> : <CloseIcon width={24} height={24} />}
                         </Pressable>
                         {view === "participants" ? (
-                            <Text style={styles.headerTitle}>Participants</Text>
+                            <View style={styles.participantsHeading}>
+                                <Text style={styles.participantsTitle}>Participants</Text>
+                                {event && (
+                                    <Text style={styles.participantsCount}>
+                                        {event.MAXCAPACITY === null
+                                            ? `${event.PARTICIPANTCOUNT} joined`
+                                            : `${event.PARTICIPANTCOUNT} out of ${event.MAXCAPACITY}`}
+                                    </Text>
+                                )}
+                            </View>
                         ) : (
                             <View style={styles.eventIcon}><EventIcon width={98} height={98} /></View>
                         )}
                         {view === "details" && canEdit && !loading ? (
                             <Pressable style={styles.iconButton} disabled={busy} onPress={() => setView("edit")} accessibilityRole="button" accessibilityLabel="Edit event">
-                                <Ionicons name="create-outline" size={26} color={colors.white} />
+                                <EditIcon width={25} height={25} />
                             </Pressable>
                         ) : <View style={styles.spacer} />}
                     </View>
 
-                    {view === "participants" ? <EventParticipants eventId={eventId} /> : loading ? (
+                    {view === "participants" && (
+                        <View style={styles.searchContainer}>
+                            <TextInput
+                                style={styles.searchInput}
+                                value={participantQuery}
+                                onChangeText={setParticipantQuery}
+                                placeholder="Search participants"
+                                placeholderTextColor={colors.textSecondary}
+                                accessibilityLabel="Search participants by name or university"
+                                autoCapitalize="none"
+                                autoCorrect={false}
+                                editable={!busy}
+                            />
+                        </View>
+                    )}
+
+                    {view === "participants" ? (
+                        <EventParticipants
+                            eventId={eventId}
+                            userId={userId}
+                            query={participantQuery}
+                            onEventLoaded={setEvent}
+                            onAttendanceChanged={onChanged}
+                            onBusyChange={(pending) => {
+                                requestInProgress.current = pending;
+                                setBusy(pending);
+                            }}
+                        />
+                    ) : loading ? (
                         <View style={styles.center}><ActivityIndicator color={colors.primary} size="large" /></View>
                     ) : !event ? (
                         <View style={styles.center}>
@@ -152,8 +197,10 @@ export default function ManageEventSheet({ eventId, userId, onClose, onChanged }
                         </View>
                     ) : (
                         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-                            <Text style={styles.title}>{event.TITLE}</Text>
-                            <Text style={styles.category}>{event.CATEGORYNAME}</Text>
+                            <View style={styles.heading}>
+                                <Text style={styles.title}>{event.TITLE}</Text>
+                                <Text style={styles.category}>{event.CATEGORYNAME}</Text>
+                            </View>
                             <View style={styles.group}>
                                 {details.map(([label, value], index) => (
                                     <View key={label} style={[styles.field, index > 0 && styles.divider]}>
@@ -196,12 +243,18 @@ export default function ManageEventSheet({ eventId, userId, onClose, onChanged }
 const styles = StyleSheet.create({
     container: { flex: 1 },
     header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8, marginBottom: 12 },
-    headerTitle: { flex: 1, textAlign: "center", fontSize: 18, fontWeight: "600", color: colors.text, paddingTop: 12 },
+    participantsHeader: { paddingHorizontal: 16 },
+    participantsHeading: { flex: 1, alignItems: "center", gap: 2 },
+    participantsTitle: { fontSize: 20, fontWeight: "600", color: colors.text },
+    participantsCount: { fontSize: 14, color: colors.textSecondary },
+    searchContainer: { paddingHorizontal: 16, paddingBottom: 12 },
+    searchInput: { minHeight: 44, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: colors.white, color: colors.text, fontSize: 16 },
     iconButton: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.secondary, alignItems: "center", justifyContent: "center" },
     spacer: { width: 46 },
     eventIcon: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
     center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12 },
     content: { paddingBottom: 24, gap: 12 },
+    heading: { gap: 4 },
     title: { textAlign: "center", fontSize: 24, fontWeight: "600", color: colors.text },
     category: { textAlign: "center", fontSize: 18, color: colors.textSecondary, marginBottom: 4 },
     group: { backgroundColor: colors.white, borderRadius: 20, overflow: "hidden" },
