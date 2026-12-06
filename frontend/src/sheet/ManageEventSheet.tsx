@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import CloseIcon from "../../assets/icons/close.svg";
@@ -12,6 +12,7 @@ import EventSheetContainer from "./EventSheetContainer";
 import { deleteEvent, getEvent, setEventArchived } from "../api/events.api";
 import type { EventDetails } from "../types";
 import { colors } from "../theme/colors";
+import { SheetScrollView, SheetTextInput } from "./SheetGestures";
 
 interface ManageEventSheetProps {
     eventId: number;
@@ -60,6 +61,14 @@ export default function ManageEventSheet({ eventId, userId, onClose, onChanged }
             loadDetails();
         }
         else onClose();
+    }
+
+    function handleSwipeClose() {
+        if (requestInProgress.current ||
+            (view === "edit" && formRef.current?.canDismiss() === false)) return false;
+        Keyboard.dismiss();
+        onClose();
+        return true;
     }
 
     async function handleArchive() {
@@ -117,7 +126,7 @@ export default function ManageEventSheet({ eventId, userId, onClose, onChanged }
     ] : [];
 
     return (
-        <EventSheetContainer visible onBack={handleBack} edgeToEdge={view === "participants"}>
+        <EventSheetContainer visible onBack={handleBack} onSwipeClose={handleSwipeClose} edgeToEdge={view === "participants"}>
             {view === "edit" && event ? (
                 <EventForm
                     ref={formRef}
@@ -160,7 +169,7 @@ export default function ManageEventSheet({ eventId, userId, onClose, onChanged }
 
                     {view === "participants" && (
                         <View style={styles.searchContainer}>
-                            <TextInput
+                            <SheetTextInput
                                 style={styles.searchInput}
                                 value={participantQuery}
                                 onChangeText={setParticipantQuery}
@@ -196,7 +205,7 @@ export default function ManageEventSheet({ eventId, userId, onClose, onChanged }
                             </Pressable>
                         </View>
                     ) : (
-                        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+                        <SheetScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
                             <View style={styles.heading}>
                                 <Text style={styles.title}>{event.TITLE}</Text>
                                 <Text style={styles.category}>{event.CATEGORYNAME}</Text>
@@ -232,7 +241,7 @@ export default function ManageEventSheet({ eventId, userId, onClose, onChanged }
                                     </Pressable>
                                 )}
                             </View>
-                        </ScrollView>
+                        </SheetScrollView>
                     )}
                 </View>
             )}

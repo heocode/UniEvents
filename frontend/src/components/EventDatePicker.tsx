@@ -6,6 +6,7 @@ import BackIcon from "../../assets/icons/back.svg";
 import CheckIcon from "../../assets/icons/check.svg";
 import { colors } from "../theme/colors";
 import EventTimePicker from "./EventTimePicker";
+import { useSheetGestureProtection, useSheetScroll } from "../sheet/SheetGestures";
 
 interface EventDatePickerProps {
     title: string;
@@ -26,6 +27,8 @@ export default function EventDatePicker({
     onConfirm,
     onBack,
 }: EventDatePickerProps) {
+    const sheetScroll = useSheetScroll();
+    const protectGesture = useSheetGestureProtection();
     const [draft, setDraft] = useState<Date | null>(value);
     const [pickerDate, setPickerDate] = useState(value ?? initialDate);
     const [mode, setMode] = useState<"date" | "time">("date");
@@ -99,6 +102,7 @@ export default function EventDatePicker({
             </View>
 
             <ScrollView
+                {...sheetScroll}
                 style={styles.scroll}
                 contentContainerStyle={styles.content}
                 onLayout={({ nativeEvent }) => setViewportHeight(nativeEvent.layout.height)}
@@ -140,6 +144,7 @@ export default function EventDatePicker({
                     </View>
 
                     <View
+                        onTouchStart={protectGesture}
                         style={[
                             styles.pickerArea,
                             { minHeight: pickerHeight },

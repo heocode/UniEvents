@@ -17,6 +17,7 @@ import { getCategories } from "../api/events.api";
 import type { EventCategory } from "../types";
 
 import { colors } from "../theme/colors";
+import { useSheetScroll } from "../sheet/SheetGestures";
 
 interface CategoryPickerProps {
     selectedCategoryId: number | null;
@@ -29,6 +30,7 @@ export default function CategoryPicker({
     onSelect,
     onBack,
 }: CategoryPickerProps) {
+    const sheetScroll = useSheetScroll();
     const [categories, setCategories] = useState<EventCategory[]>([]);
 
     const [loading, setLoading] = useState(true);
@@ -86,7 +88,7 @@ export default function CategoryPicker({
                     </Pressable>
                 </View>
             ) : (
-                <ScrollView showsVerticalScrollIndicator={false}>
+                <ScrollView {...sheetScroll} showsVerticalScrollIndicator={false}>
                     <View style={styles.group}>
                         {categories.map((category, index) => {
                             const selected =

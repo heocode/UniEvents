@@ -4,6 +4,7 @@ import { getEvent, getEventParticipants, setParticipantAttendance } from "../api
 import type { EventDetails, EventParticipant, UserEventStatus } from "../types";
 import { colors } from "../theme/colors";
 import StudentIcon from "../../assets/icons/student.svg";
+import { useSheetGestureProtection } from "../sheet/SheetGestures";
 
 interface EventParticipantsProps {
     eventId: number;
@@ -26,6 +27,7 @@ const statusLabels: Record<UserEventStatus, string> = {
 export default function EventParticipants({
     eventId, userId, query, onEventLoaded, onAttendanceChanged, onBusyChange,
 }: EventParticipantsProps) {
+    const protectGesture = useSheetGestureProtection();
     const [participants, setParticipants] = useState<EventParticipant[]>([]);
     const [event, setEvent] = useState<EventDetails | null>(null);
     const [loading, setLoading] = useState(true);
@@ -138,6 +140,7 @@ export default function EventParticipants({
                 </View>
             )}
             <FlatList
+                onTouchStart={protectGesture}
                 data={filtered}
                 keyExtractor={(item) => String(item.USERID)}
                 contentContainerStyle={styles.list}

@@ -17,6 +17,7 @@ export default function CreateEventSheet({
         <EventSheetContainer
             visible={visible}
             onBack={() => formRef.current?.back()}
+            onSwipeClose={() => formRef.current?.dismiss() ?? false}
         >
             {visible && (
                 <EventForm ref={formRef} userId={userId} onClose={onClose} onSaved={onCreated} />

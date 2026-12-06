@@ -26,9 +26,12 @@ import { createEvent, updateEvent } from "../api/events.api";
 import { DEFAULT_EVENT_DURATION_MS, getEventDateError } from "../utils/eventDates";
 
 import type { Event, EventCategory } from "../types";
+import { useSheetGestureProtection, useSheetScroll } from "../sheet/SheetGestures";
 
 export interface EventFormHandle {
     back: () => void;
+    dismiss: () => boolean;
+    canDismiss: () => boolean;
 }
 
 interface EventFormProps {
@@ -65,6 +68,8 @@ export default function EventForm({
     const [submitting, setSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState("");
     const requestInProgress = useRef(false);
+    const sheetScroll = useSheetScroll(content);
+    const protectGesture = useSheetGestureProtection();
 
     const capacityValid =
         maxCapacity.trim() === "" ||
@@ -100,10 +105,11 @@ export default function EventForm({
     }
 
     function handleClose() {
-        if (requestInProgress.current) return;
+        if (requestInProgress.current) return false;
         Keyboard.dismiss();
         resetForm();
         onClose();
+        return true;
     }
 
     async function handleSubmit() {
@@ -188,7 +194,11 @@ export default function EventForm({
         setContent(field);
     }
 
-    useImperativeHandle(ref, () => ({ back: handleBack }));
+    useImperativeHandle(ref, () => ({
+        back: handleBack,
+        dismiss: handleClose,
+        canDismiss: () => !requestInProgress.current,
+    }));
 
     return (
         <View style={styles.container}>
@@ -272,6 +282,7 @@ export default function EventForm({
                     {/* Form */}
 
                     <KeyboardAwareScrollView
+                        {...sheetScroll}
                         pointerEvents={submitting ? "none" : "auto"}
                         style={styles.form}
                         contentContainerStyle={styles.formContent}
@@ -286,6 +297,7 @@ export default function EventForm({
 
                         <View style={styles.group}>
                             <TextInput
+                                onTouchStart={protectGesture}
                                 style={styles.titleInput}
                                 placeholder="Event title"
                                 placeholderTextColor="#929292"
@@ -339,6 +351,7 @@ export default function EventForm({
                                 </Text>
 
                                 <TextInput
+                                    onTouchStart={protectGesture}
                                     style={[
                                         styles.input,
                                         styles.descriptionInput,
@@ -376,6 +389,7 @@ export default function EventForm({
                                 </Text>
 
                                 <TextInput
+                                    onTouchStart={protectGesture}
                                     style={styles.input}
                                     placeholder="No limit"
                                     placeholderTextColor="#929292"
@@ -407,6 +421,7 @@ export default function EventForm({
                                 </Text>
 
                                 <TextInput
+                                    onTouchStart={protectGesture}
                                     style={styles.input}
                                     placeholder="Where is it happening?"
                                     placeholderTextColor="#929292"
