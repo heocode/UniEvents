@@ -11,6 +11,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import WelcomeScreen from "./src/screens/WelcomeScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import HomeScreen from "./src/screens/HomeScreen";
+import MainScreen from "./src/screens/MainScreen";
 
 import Button from "./src/components/Button";
 
@@ -113,9 +114,7 @@ export default function App() {
                     </SafeAreaView>
                 ) : user ? (
                     <SafeAreaView style={styles.container}>
-                        <HomeScreen userId={user.USERID} />
-
-                        <Button title="Sign Out" onPress={handleLogout} />
+                        <MainScreen user={user} onLogout={handleLogout} />
                     </SafeAreaView>
                 ) : started ? (
                     <LoginScreen onLogin={handleLogin} />

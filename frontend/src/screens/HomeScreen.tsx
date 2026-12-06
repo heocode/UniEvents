@@ -15,6 +15,7 @@ import type { Event } from "../types";
 import { colors } from "../theme/colors";
 
 import EventPost from "../components/EventPost";
+import Header from "../components/Header";
 
 interface HomeScreenProps {
     userId: number;
@@ -67,32 +68,44 @@ export default function HomeScreen({ userId }: HomeScreenProps) {
     }
 
     return (
-        <FlatList
-            style={styles.feed}
-            data={events}
-            keyExtractor={(event) => String(event.EVENTID)}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={
-                <Text style={styles.empty}>No events found</Text>
-            }
-            renderItem={({ item }) => (
-                <EventPost
-                    event={item}
-                    onJoin={(event) => {
-                        console.log("Join:", event.EVENTID);
-                    }}
-                    onLeave={(event) => {
-                        console.log("Leave:", event.EVENTID);
-                    }}
-                    onManage={(event) => {
-                        console.log("Manage:", event.EVENTID);
-                    }}
-                    onMore={(event) => {
-                        console.log("More:", event.EVENTID);
-                    }}
-                />
-            )}
-        />
+        <View style={styles.container}>
+            <Header
+                onFilterPress={() => {
+                    console.log("Open filters");
+                }}
+                onSearchPress={() => {
+                    console.log("Open search");
+                }}
+            />
+
+            <FlatList
+                style={styles.feed}
+                data={events}
+                keyExtractor={(event) => String(event.EVENTID)}
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.feedContent}
+                ListEmptyComponent={
+                    <Text style={styles.empty}>No events found</Text>
+                }
+                renderItem={({ item }) => (
+                    <EventPost
+                        event={item}
+                        onJoin={(event) => {
+                            console.log("Join:", event.EVENTID);
+                        }}
+                        onLeave={(event) => {
+                            console.log("Leave:", event.EVENTID);
+                        }}
+                        onManage={(event) => {
+                            console.log("Manage:", event.EVENTID);
+                        }}
+                        onMore={(event) => {
+                            console.log("More:", event.EVENTID);
+                        }}
+                    />
+                )}
+            />
+        </View>
     );
 }
 
@@ -112,5 +125,12 @@ const styles = StyleSheet.create({
         textAlign: "center",
         color: colors.textSecondary,
         marginTop: 30,
+    },
+    container: {
+        flex: 1,
+        backgroundColor: colors.background,
+    },
+    feedContent: {
+        paddingBottom: 120,
     },
 });
