@@ -6,6 +6,7 @@ import ProfileScreen from "./ProfileScreen";
 
 import BottomTabBar, { type Tab } from "../components/BottomTabBar";
 import CreateEventSheet from "../sheet/CreateEventSheet";
+import ManageEventSheet from "../sheet/ManageEventSheet";
 
 import FloatingActionButton from "../components/FloatingActionButton";
 
@@ -23,11 +24,16 @@ export default function MainScreen({ user, onLogout }: MainScreenProps) {
 
     const [createEventVisible, setCreateEventVisible] = useState(false);
     const [feedVersion, setFeedVersion] = useState(0);
+    const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
 
     return (
         <View style={styles.container}>
             {activeTab === "home" ? (
-                <HomeScreen userId={user.USERID} refreshKey={feedVersion} />
+                <HomeScreen
+                    userId={user.USERID}
+                    refreshKey={feedVersion}
+                    onOpenEvent={(event) => setSelectedEventId(event.EVENTID)}
+                />
             ) : (
                 <ProfileScreen user={user} onLogout={onLogout} />
             )}
@@ -56,6 +62,15 @@ export default function MainScreen({ user, onLogout }: MainScreenProps) {
                     setFeedVersion((version) => version + 1);
                 }}
             />
+            {selectedEventId !== null && (
+                <ManageEventSheet
+                    key={selectedEventId}
+                    eventId={selectedEventId}
+                    userId={user.USERID}
+                    onClose={() => setSelectedEventId(null)}
+                    onChanged={() => setFeedVersion((version) => version + 1)}
+                />
+            )}
         </View>
     );
 }

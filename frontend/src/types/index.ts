@@ -46,3 +46,19 @@ export interface EventCategory {
     NAME: string;
     DESCRIPTION: string | null;
 }
+
+export interface EventDetails extends Event {
+    ISVISIBLE: 0 | 1 | null;
+    ATTENDANCECOUNT: number;
+}
+
+export interface EventParticipant {
+    USERID: number;
+    FIRSTNAME: string;
+    LASTNAME: string | null;
+    UNIVERSITYNAME: string;
+    REGISTRATIONNUMBER: number;
+    REGISTEREDAT: string;
+    ATTENDEDAT: string | null;
+    USERSTATUS: UserEventStatus;
+}

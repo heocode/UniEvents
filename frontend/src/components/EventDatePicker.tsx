@@ -11,6 +11,7 @@ interface EventDatePickerProps {
     title: string;
     value: Date | null;
     initialDate: Date;
+    resetValue?: Date | null;
     validate: (date: Date | null) => string | null;
     onConfirm: (date: Date | null) => void;
     onBack: () => void;
@@ -20,6 +21,7 @@ export default function EventDatePicker({
     title,
     value,
     initialDate,
+    resetValue = null,
     validate,
     onConfirm,
     onBack,
@@ -182,8 +184,8 @@ export default function EventDatePicker({
                 <Pressable
                     style={styles.resetButton}
                     onPress={() => {
-                        setDraft(null);
-                        setPickerDate(initialDate);
+                        setDraft(resetValue);
+                        setPickerDate(resetValue ?? initialDate);
                         setConfirmationError(null);
                     }}
                     accessibilityRole="button"

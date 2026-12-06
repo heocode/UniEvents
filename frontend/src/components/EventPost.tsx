@@ -18,14 +18,17 @@ interface EventPostProps {
     onJoin?: (event: Event) => void;
     onLeave?: (event: Event) => void;
     onManage?: (event: Event) => void;
+    onOpen?: (event: Event) => void;
     onMore?: (event: Event) => void;
 }
 
 export default function EventPost({
     event,
+    loading,
     onJoin,
     onLeave,
     onManage,
+    onOpen,
     onMore,
 }: EventPostProps) {
     const organizerName = [event.ORGANIZERFIRSTNAME, event.ORGANIZERLASTNAME]
@@ -64,9 +67,11 @@ export default function EventPost({
                 <View style={styles.cardContainer}>
                     <EventCard
                         event={event}
+                        loading={loading}
                         onJoin={onJoin}
                         onLeave={onLeave}
                         onManage={onManage}
+                        onOpen={onOpen}
                     />
                 </View>
             </View>

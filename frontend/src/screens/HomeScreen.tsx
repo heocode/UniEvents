@@ -22,9 +22,10 @@ import EventPost from "../components/EventPost";
 interface HomeScreenProps {
     userId: number;
     refreshKey?: number;
+    onOpenEvent: (event: Event) => void;
 }
 
-export default function HomeScreen({ userId, refreshKey = 0 }: HomeScreenProps) {
+export default function HomeScreen({ userId, refreshKey = 0, onOpenEvent }: HomeScreenProps) {
     const [events, setEvents] = useState<Event[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -151,9 +152,8 @@ export default function HomeScreen({ userId, refreshKey = 0 }: HomeScreenProps) 
                         loading={pendingEventId === item.EVENTID}
                         onJoin={handleJoin}
                         onLeave={handleLeave}
-                        onManage={(event) => {
-                            console.log("Manage:", event.EVENTID);
-                        }}
+                        onManage={onOpenEvent}
+                        onOpen={onOpenEvent}
                         onMore={(event) => {
                             console.log("More:", event.EVENTID);
                         }}

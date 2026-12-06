@@ -1,6 +1,6 @@
 import { request } from "./client";
 
-import type { Event, EventCategory } from "../types";
+import type { Event, EventCategory, EventDetails, EventParticipant } from "../types";
 
 export interface CreateEventInput {
     userId: number;
@@ -18,6 +18,34 @@ export function createEvent(input: CreateEventInput): Promise<{ eventId: number 
         method: "POST",
         body: JSON.stringify(input),
     });
+}
+
+export function getEvent(eventId: number, userId: number): Promise<EventDetails> {
+    return request<EventDetails>(`/events/${eventId}?userId=${userId}`);
+}
+
+export function updateEvent(eventId: number, input: CreateEventInput) {
+    return request<{ message: string }>(`/events/${eventId}`, {
+        method: "PUT",
+        body: JSON.stringify(input),
+    });
+}
+
+export function deleteEvent(eventId: number, userId: number) {
+    return request<{ message: string }>(`/events/${eventId}?userId=${userId}`, {
+        method: "DELETE",
+    });
+}
+
+export function setEventArchived(eventId: number, userId: number, archived: boolean) {
+    return request<{ message: string }>(`/events/${eventId}/${archived ? "archive" : "restore"}`, {
+        method: "POST",
+        body: JSON.stringify({ userId }),
+    });
+}
+
+export function getEventParticipants(eventId: number): Promise<EventParticipant[]> {
+    return request<EventParticipant[]>(`/events/${eventId}/participants`);
 }
 
 export function getFeed(userId: number): Promise<Event[]> {

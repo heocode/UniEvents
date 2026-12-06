@@ -1,7 +1,6 @@
 import {
     View,
     Text,
-    Image,
     Pressable,
     StyleSheet,
     ActivityIndicator,
@@ -21,6 +20,7 @@ interface EventCardProps {
     onJoin?: (event: Event) => void;
     onLeave?: (event: Event) => void;
     onManage?: (event: Event) => void;
+    onOpen?: (event: Event) => void;
     loading?: boolean;
 }
 
@@ -65,6 +65,7 @@ export default function EventCard({
     onJoin,
     onLeave,
     onManage,
+    onOpen,
 }: EventCardProps) {
     const config = statusConfig[event.EVENTSTATUS];
 
@@ -134,7 +135,12 @@ export default function EventCard({
             : `${event.PARTICIPANTCOUNT}/${event.MAXCAPACITY} joined`;
 
     return (
-        <View style={[styles.card, { backgroundColor: config.background }]}>
+        <Pressable
+            style={[styles.card, { backgroundColor: config.background }]}
+            onPress={() => onOpen?.(event)}
+            accessibilityRole="button"
+            accessibilityLabel={`View details for ${event.TITLE}`}
+        >
             {/* Card header */}
 
             <View style={styles.header}>
@@ -220,7 +226,10 @@ export default function EventCard({
 
                 <Pressable
                     disabled={loading || !action.onPress}
-                    onPress={() => action.onPress?.(event)}
+                    onPress={(pressEvent) => {
+                        pressEvent.stopPropagation();
+                        action.onPress?.(event);
+                    }}
                     style={({ pressed }) => [
                         styles.button,
                         {
@@ -236,7 +245,7 @@ export default function EventCard({
                     )}
                 </Pressable>
             </View>
-        </View>
+        </Pressable>
     );
 }
 
