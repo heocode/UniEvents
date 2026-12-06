@@ -24,6 +24,8 @@ import EventIcon from "../../assets/icons/event.svg";
 import { colors } from "../theme/colors";
 
 import CategoryPicker from "../components/CategoryPicker";
+import EventDatePicker from "../components/EventDatePicker";
+import { DEFAULT_EVENT_DURATION_MS, getEventDateError } from "../utils/eventDates";
 
 import type { EventCategory } from "../types";
 
@@ -48,7 +50,11 @@ export default function CreateEventSheet({
 
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
-    const [showCategories, setShowCategories] = useState(false);
+    const [content, setContent] = useState<
+        "form" | "categories" | "start" | "end"
+    >("form");
+    const [submitDateError, setSubmitDateError] = useState<string | null>(null);
+    const [pickerInitialDate, setPickerInitialDate] = useState(() => new Date());
 
     const capacityValid =
         maxCapacity.trim() === "" ||
@@ -56,13 +62,13 @@ export default function CreateEventSheet({
             Number.isSafeInteger(Number(maxCapacity)) &&
             Number(maxCapacity) > 0);
 
-    const datesValid = !startDate || !endDate || endDate > startDate;
+    const dateError = getEventDateError(startDate, endDate) ?? submitDateError;
 
     const isValid =
         title.trim().length > 0 &&
         categoryId !== null &&
         capacityValid &&
-        datesValid;
+        !dateError;
 
     function resetForm() {
         setTitle("");
@@ -73,7 +79,8 @@ export default function CreateEventSheet({
         setAddress("");
         setStartDate(null);
         setEndDate(null);
-        setShowCategories(false);
+        setContent("form");
+        setSubmitDateError(null);
     }
 
     function handleClose() {
@@ -83,6 +90,9 @@ export default function CreateEventSheet({
     }
 
     function handleSubmit() {
+        const currentDateError = getEventDateError(startDate, endDate);
+        setSubmitDateError(currentDateError);
+        if (currentDateError) return;
         if (!isValid) return;
 
         Keyboard.dismiss();
@@ -100,6 +110,7 @@ export default function CreateEventSheet({
 
     function formatDate(date: Date): string {
         return date.toLocaleString("en-US", {
+            year: "numeric",
             month: "short",
             day: "numeric",
             hour: "numeric",
@@ -112,7 +123,28 @@ export default function CreateEventSheet({
         setCategoryId(category.CATEGORYID);
         setCategoryName(category.NAME);
 
-        setShowCategories(false);
+        setContent("form");
+    }
+
+    function handleBack() {
+        if (content !== "form") {
+            setContent("form");
+        } else {
+            handleClose();
+        }
+    }
+
+    function openDatePicker(field: "start" | "end") {
+        Keyboard.dismiss();
+        setPickerInitialDate(
+            field === "start"
+                ? new Date()
+                : new Date(
+                      (startDate?.getTime() ?? Date.now()) +
+                          DEFAULT_EVENT_DURATION_MS,
+                  ),
+        );
+        setContent(field);
     }
 
     return (
@@ -120,23 +152,42 @@ export default function CreateEventSheet({
             visible={visible}
             transparent
             animationType="slide"
-            onRequestClose={handleClose}
+            onRequestClose={handleBack}
             statusBarTranslucent
         >
             <View style={styles.overlay}>
                 <Pressable
                     style={StyleSheet.absoluteFill}
-                    onPress={handleClose}
+                    onPress={handleBack}
                 />
                 <SafeAreaView
                     edges={["bottom"]}
                     style={[styles.sheet, { height: height * 0.85 }]}
                 >
-                    {showCategories ? (
+                    {content === "categories" ? (
                         <CategoryPicker
                             selectedCategoryId={categoryId}
                             onSelect={handleCategorySelect}
-                            onBack={() => setShowCategories(false)}
+                            onBack={() => setContent("form")}
+                        />
+                    ) : content === "start" || content === "end" ? (
+                        <EventDatePicker
+                            key={content}
+                            title={content === "start" ? "Starts" : "Ends"}
+                            value={content === "start" ? startDate : endDate}
+                            initialDate={pickerInitialDate}
+                            validate={(date) =>
+                                content === "start"
+                                    ? getEventDateError(date, endDate)
+                                    : getEventDateError(startDate, date)
+                            }
+                            onConfirm={(date) => {
+                                if (content === "start") setStartDate(date);
+                                else setEndDate(date);
+                                setSubmitDateError(null);
+                                setContent("form");
+                            }}
+                            onBack={() => setContent("form")}
                         />
                     ) : (
                         <>
@@ -197,7 +248,7 @@ export default function CreateEventSheet({
                                         style={styles.categoryRow}
                                         onPress={() => {
                                             Keyboard.dismiss();
-                                            setShowCategories(true);
+                                            setContent("categories");
                                         }}
                                     >
                                         <Text
@@ -297,10 +348,7 @@ export default function CreateEventSheet({
 
                                     <Pressable
                                         style={styles.field}
-                                        onPress={() => {
-                                            Keyboard.dismiss();
-                                            console.log("Select start date");
-                                        }}
+                                        onPress={() => openDatePicker("start")}
                                     >
                                         <Text style={styles.label}>starts</Text>
 
@@ -323,10 +371,7 @@ export default function CreateEventSheet({
 
                                     <Pressable
                                         style={styles.field}
-                                        onPress={() => {
-                                            Keyboard.dismiss();
-                                            console.log("Select end date");
-                                        }}
+                                        onPress={() => openDatePicker("end")}
                                     >
                                         <Text style={styles.label}>ends</Text>
 
@@ -339,14 +384,13 @@ export default function CreateEventSheet({
                                             {endDate
                                                 ? formatDate(endDate)
                                                 : startDate
-                                                  ? "Select end date"
+                                                  ? "12 hours after start"
                                                   : "In 12 hours"}
                                         </Text>
 
-                                        {!datesValid && (
+                                        {dateError && (
                                             <Text style={styles.errorText}>
-                                                End date must be after start
-                                                date.
+                                                {dateError}
                                             </Text>
                                         )}
                                     </Pressable>
