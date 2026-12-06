@@ -1,6 +1,6 @@
 import { request } from "./client";
 
-import type { Event } from "../types";
+import type { Event, EventCategory } from "../types";
 
 export function getFeed(userId: number): Promise<Event[]> {
     return request<Event[]>(`/events?userId=${userId}`);
@@ -18,4 +18,8 @@ export function leaveEvent(eventId: number, userId: number) {
         method: "POST",
         body: JSON.stringify({ userId }),
     });
+}
+
+export function getCategories(): Promise<EventCategory[]> {
+    return request<EventCategory[]>("/events/categories");
 }

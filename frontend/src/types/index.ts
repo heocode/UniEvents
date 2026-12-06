@@ -40,3 +40,9 @@ export interface Event {
 
     USERSTATUS: UserEventStatus;
 }
+
+export interface EventCategory {
+    CATEGORYID: number;
+    NAME: string;
+    DESCRIPTION: string | null;
+}

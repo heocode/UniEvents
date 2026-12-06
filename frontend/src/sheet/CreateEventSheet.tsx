@@ -6,7 +6,6 @@ import {
     TextInput,
     Modal,
     Pressable,
-    ScrollView,
     StyleSheet,
     useWindowDimensions,
     Keyboard,
@@ -23,6 +22,10 @@ import CheckIcon from "../../assets/icons/check.svg";
 import EventIcon from "../../assets/icons/event.svg";
 
 import { colors } from "../theme/colors";
+
+import CategoryPicker from "../components/CategoryPicker";
+
+import type { EventCategory } from "../types";
 
 interface CreateEventSheetProps {
     visible: boolean;
@@ -45,6 +48,7 @@ export default function CreateEventSheet({
 
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
+    const [showCategories, setShowCategories] = useState(false);
 
     const capacityValid =
         maxCapacity.trim() === "" ||
@@ -69,6 +73,7 @@ export default function CreateEventSheet({
         setAddress("");
         setStartDate(null);
         setEndDate(null);
+        setShowCategories(false);
     }
 
     function handleClose() {
@@ -103,6 +108,13 @@ export default function CreateEventSheet({
         });
     }
 
+    function handleCategorySelect(category: EventCategory) {
+        setCategoryId(category.CATEGORYID);
+        setCategoryName(category.NAME);
+
+        setShowCategories(false);
+    }
+
     return (
         <Modal
             visible={visible}
@@ -120,211 +132,232 @@ export default function CreateEventSheet({
                     edges={["bottom"]}
                     style={[styles.sheet, { height: height * 0.85 }]}
                 >
-                    {/* Header */}
+                    {showCategories ? (
+                        <CategoryPicker
+                            selectedCategoryId={categoryId}
+                            onSelect={handleCategorySelect}
+                            onBack={() => setShowCategories(false)}
+                        />
+                    ) : (
+                        <>
+                            {/* Header */}
 
-                    <View style={styles.header}>
-                        <Pressable
-                            style={styles.closeButton}
-                            onPress={handleClose}
-                            accessibilityLabel="Close"
-                        >
-                            <CloseIcon width={24} height={24} />
-                        </Pressable>
+                            <View style={styles.header}>
+                                <Pressable
+                                    style={styles.closeButton}
+                                    onPress={handleClose}
+                                    accessibilityLabel="Close"
+                                >
+                                    <CloseIcon width={24} height={24} />
+                                </Pressable>
 
-                        <View style={styles.eventIcon}>
-                            <EventIcon width={98} height={98} />
-                        </View>
+                                <View style={styles.eventIcon}>
+                                    <EventIcon width={98} height={98} />
+                                </View>
 
-                        <Pressable
-                            disabled={!isValid}
-                            onPress={handleSubmit}
-                            accessibilityLabel="Create event"
-                            style={[
-                                styles.saveButton,
-                                !isValid && styles.disabledButton,
-                            ]}
-                        >
-                            <CheckIcon width={24} height={24} />
-                        </Pressable>
-                    </View>
-
-                    {/* Form */}
-
-                    <KeyboardAwareScrollView
-                        style={styles.form}
-                        contentContainerStyle={styles.formContent}
-                        showsVerticalScrollIndicator={false}
-                        keyboardShouldPersistTaps="handled"
-                        keyboardDismissMode="none"
-                        bottomOffset={12}
-                        disableScrollOnKeyboardHide
-                        automaticallyAdjustKeyboardInsets={false}
-                    >
-                        {/* Required fields */}
-
-                        <View style={styles.group}>
-                            <TextInput
-                                style={styles.titleInput}
-                                placeholder="Event title"
-                                placeholderTextColor="#929292"
-                                value={title}
-                                onChangeText={setTitle}
-                            />
-
-                            <View style={styles.divider} />
-
-                            <Pressable
-                                style={styles.categoryRow}
-                                onPress={() => {
-                                    Keyboard.dismiss();
-                                    console.log("Select category");
-                                }}
-                            >
-                                <Text
+                                <Pressable
+                                    disabled={!isValid}
+                                    onPress={handleSubmit}
+                                    accessibilityLabel="Create event"
                                     style={[
-                                        styles.fieldValue,
-                                        !categoryName && styles.placeholder,
+                                        styles.saveButton,
+                                        !isValid && styles.disabledButton,
                                     ]}
                                 >
-                                    {categoryName || "Select a category"}
-                                </Text>
-
-                                <Ionicons
-                                    name="chevron-forward"
-                                    size={22}
-                                    color={colors.text}
-                                />
-                            </Pressable>
-                        </View>
-
-                        <Text style={styles.helperText}>
-                            Enter your event title and select a category.
-                        </Text>
-
-                        {/* Optional fields */}
-
-                        <View style={styles.group}>
-                            {/* Description */}
-
-                            <View style={styles.field}>
-                                <Text style={styles.label}>description</Text>
-
-                                <TextInput
-                                    style={[
-                                        styles.input,
-                                        styles.descriptionInput,
-                                    ]}
-                                    placeholder="Tell us about your event"
-                                    placeholderTextColor="#929292"
-                                    value={description}
-                                    onChangeText={setDescription}
-                                    multiline
-                                    scrollEnabled={false}
-                                />
+                                    <CheckIcon width={24} height={24} />
+                                </Pressable>
                             </View>
 
-                            <View style={styles.divider} />
+                            {/* Form */}
 
-                            {/* Maximum capacity */}
-
-                            <View style={styles.field}>
-                                <Text style={styles.label}>
-                                    maximum capacity
-                                </Text>
-
-                                <TextInput
-                                    style={styles.input}
-                                    placeholder="No limit"
-                                    placeholderTextColor="#929292"
-                                    keyboardType="number-pad"
-                                    value={maxCapacity}
-                                    onChangeText={setMaxCapacity}
-                                />
-
-                                {!capacityValid && (
-                                    <Text style={styles.errorText}>
-                                        Enter a positive whole number.
-                                    </Text>
-                                )}
-                            </View>
-
-                            <View style={styles.divider} />
-
-                            {/* Location */}
-
-                            <View style={styles.field}>
-                                <Text style={styles.label}>location</Text>
-
-                                <TextInput
-                                    style={styles.input}
-                                    placeholder="Where is it happening?"
-                                    placeholderTextColor="#929292"
-                                    value={address}
-                                    onChangeText={setAddress}
-                                />
-                            </View>
-
-                            <View style={styles.divider} />
-
-                            {/* Start date */}
-
-                            <Pressable
-                                style={styles.field}
-                                onPress={() => {
-                                    Keyboard.dismiss();
-                                    console.log("Select start date");
-                                }}
+                            <KeyboardAwareScrollView
+                                style={styles.form}
+                                contentContainerStyle={styles.formContent}
+                                showsVerticalScrollIndicator={false}
+                                keyboardShouldPersistTaps="handled"
+                                keyboardDismissMode="none"
+                                bottomOffset={12}
+                                disableScrollOnKeyboardHide
+                                automaticallyAdjustKeyboardInsets={false}
                             >
-                                <Text style={styles.label}>starts</Text>
+                                {/* Required fields */}
 
-                                <Text
-                                    style={[
-                                        styles.fieldValue,
-                                        !startDate && styles.placeholder,
-                                    ]}
-                                >
-                                    {startDate ? formatDate(startDate) : "Now"}
+                                <View style={styles.group}>
+                                    <TextInput
+                                        style={styles.titleInput}
+                                        placeholder="Event title"
+                                        placeholderTextColor="#929292"
+                                        value={title}
+                                        onChangeText={setTitle}
+                                    />
+
+                                    <View style={styles.divider} />
+
+                                    <Pressable
+                                        style={styles.categoryRow}
+                                        onPress={() => {
+                                            Keyboard.dismiss();
+                                            setShowCategories(true);
+                                        }}
+                                    >
+                                        <Text
+                                            style={[
+                                                styles.fieldValue,
+                                                !categoryName &&
+                                                    styles.placeholder,
+                                            ]}
+                                        >
+                                            {categoryName ||
+                                                "Select a category"}
+                                        </Text>
+
+                                        <Ionicons
+                                            name="chevron-forward"
+                                            size={22}
+                                            color={colors.text}
+                                        />
+                                    </Pressable>
+                                </View>
+
+                                <Text style={styles.helperText}>
+                                    Enter your event title and select a
+                                    category.
                                 </Text>
-                            </Pressable>
 
-                            <View style={styles.divider} />
+                                {/* Optional fields */}
 
-                            {/* End date */}
+                                <View style={styles.group}>
+                                    {/* Description */}
 
-                            <Pressable
-                                style={styles.field}
-                                onPress={() => {
-                                    Keyboard.dismiss();
-                                    console.log("Select end date");
-                                }}
-                            >
-                                <Text style={styles.label}>ends</Text>
+                                    <View style={styles.field}>
+                                        <Text style={styles.label}>
+                                            description
+                                        </Text>
 
-                                <Text
-                                    style={[
-                                        styles.fieldValue,
-                                        !endDate && styles.placeholder,
-                                    ]}
-                                >
-                                    {endDate
-                                        ? formatDate(endDate)
-                                        : startDate
-                                          ? "Select end date"
-                                          : "In 12 hours"}
+                                        <TextInput
+                                            style={[
+                                                styles.input,
+                                                styles.descriptionInput,
+                                            ]}
+                                            placeholder="Tell us about your event"
+                                            placeholderTextColor="#929292"
+                                            value={description}
+                                            onChangeText={setDescription}
+                                            multiline
+                                            scrollEnabled={false}
+                                        />
+                                    </View>
+
+                                    <View style={styles.divider} />
+
+                                    {/* Maximum capacity */}
+
+                                    <View style={styles.field}>
+                                        <Text style={styles.label}>
+                                            maximum capacity
+                                        </Text>
+
+                                        <TextInput
+                                            style={styles.input}
+                                            placeholder="No limit"
+                                            placeholderTextColor="#929292"
+                                            keyboardType="number-pad"
+                                            value={maxCapacity}
+                                            onChangeText={setMaxCapacity}
+                                        />
+
+                                        {!capacityValid && (
+                                            <Text style={styles.errorText}>
+                                                Enter a positive whole number.
+                                            </Text>
+                                        )}
+                                    </View>
+
+                                    <View style={styles.divider} />
+
+                                    {/* Location */}
+
+                                    <View style={styles.field}>
+                                        <Text style={styles.label}>
+                                            location
+                                        </Text>
+
+                                        <TextInput
+                                            style={styles.input}
+                                            placeholder="Where is it happening?"
+                                            placeholderTextColor="#929292"
+                                            value={address}
+                                            onChangeText={setAddress}
+                                        />
+                                    </View>
+
+                                    <View style={styles.divider} />
+
+                                    {/* Start date */}
+
+                                    <Pressable
+                                        style={styles.field}
+                                        onPress={() => {
+                                            Keyboard.dismiss();
+                                            console.log("Select start date");
+                                        }}
+                                    >
+                                        <Text style={styles.label}>starts</Text>
+
+                                        <Text
+                                            style={[
+                                                styles.fieldValue,
+                                                !startDate &&
+                                                    styles.placeholder,
+                                            ]}
+                                        >
+                                            {startDate
+                                                ? formatDate(startDate)
+                                                : "Now"}
+                                        </Text>
+                                    </Pressable>
+
+                                    <View style={styles.divider} />
+
+                                    {/* End date */}
+
+                                    <Pressable
+                                        style={styles.field}
+                                        onPress={() => {
+                                            Keyboard.dismiss();
+                                            console.log("Select end date");
+                                        }}
+                                    >
+                                        <Text style={styles.label}>ends</Text>
+
+                                        <Text
+                                            style={[
+                                                styles.fieldValue,
+                                                !endDate && styles.placeholder,
+                                            ]}
+                                        >
+                                            {endDate
+                                                ? formatDate(endDate)
+                                                : startDate
+                                                  ? "Select end date"
+                                                  : "In 12 hours"}
+                                        </Text>
+
+                                        {!datesValid && (
+                                            <Text style={styles.errorText}>
+                                                End date must be after start
+                                                date.
+                                            </Text>
+                                        )}
+                                    </Pressable>
+                                </View>
+
+                                <Text style={styles.optionalText}>
+                                    All fields below the category are optional.
                                 </Text>
-
-                                {!datesValid && (
-                                    <Text style={styles.errorText}>
-                                        End date must be after start date.
-                                    </Text>
-                                )}
-                            </Pressable>
-                        </View>
-
-                        <Text style={styles.optionalText}>
-                            All fields below the category are optional.
-                        </Text>
-                    </KeyboardAwareScrollView>
+                            </KeyboardAwareScrollView>
+                        </>
+                    )}
                 </SafeAreaView>
             </View>
         </Modal>
