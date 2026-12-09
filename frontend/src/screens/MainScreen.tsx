@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { View, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import HomeScreen from "./HomeScreen";
 import ProfileScreen from "./ProfileScreen";
@@ -21,6 +22,8 @@ interface MainScreenProps {
 }
 
 export default function MainScreen({ user, onLogout }: MainScreenProps) {
+    const insets = useSafeAreaInsets();
+    const navigationBottom = Math.max(8, insets.bottom - 16);
     const [activeTab, setActiveTab] = useState<Tab>("home");
 
     const [createEventVisible, setCreateEventVisible] = useState(false);
@@ -52,14 +55,17 @@ export default function MainScreen({ user, onLogout }: MainScreenProps) {
             )}
 
             {activeTab === "home" && (
-                <View style={styles.createButton}>
+                <View style={[styles.createButton, { bottom: navigationBottom + 60 }]}>
                     <FloatingActionButton
                         onPress={() => setCreateEventVisible(true)}
                     />
                 </View>
             )}
 
-            <View style={styles.navigation} pointerEvents="box-none">
+            <View
+                style={[styles.navigation, { bottom: navigationBottom }]}
+                pointerEvents="box-none"
+            >
                 <BottomTabBar
                     activeTab={activeTab}
                     onTabChange={setActiveTab}
@@ -111,7 +117,6 @@ const styles = StyleSheet.create({
 
     navigation: {
         position: "absolute",
-        bottom: 8,
         left: 0,
         right: 0,
         alignItems: "center",
@@ -120,6 +125,5 @@ const styles = StyleSheet.create({
     createButton: {
         position: "absolute",
         right: 16,
-        bottom: 68,
     },
 });

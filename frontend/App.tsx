@@ -113,7 +113,10 @@ export default function App() {
                         </View>
                     </SafeAreaView>
                 ) : user ? (
-                    <SafeAreaView style={styles.container}>
+                    <SafeAreaView
+                        edges={["top", "left", "right"]}
+                        style={styles.container}
+                    >
                         <MainScreen user={user} onLogout={handleLogout} />
                     </SafeAreaView>
                 ) : started ? (
